@@ -1,0 +1,44 @@
+@HostAddress = http://localhost:5036
+
+### Register
+POST {{HostAddress}}/api/auth/register
+Content-Type: application/json
+
+{
+  "fullname": "Jane Doe",
+  "email": "jane@example.com",
+  "school": "Example University",
+  "password": "SuperSecret123"
+}
+
+### Login
+POST {{HostAddress}}/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "jane@example.com",
+  "password": "SuperSecret123"
+}
+
+### Me (replace TOKEN with the accessToken from /login)
+GET {{HostAddress}}/api/auth/me
+Authorization: Bearer TOKEN
+
+### Refresh (relies on the refreshToken cookie set by /login — use a tool that persists cookies)
+POST {{HostAddress}}/api/auth/refresh
+
+### Logout
+POST {{HostAddress}}/api/auth/logout
+
+### List users (Admin only)
+GET {{HostAddress}}/api/auth/users
+Authorization: Bearer TOKEN
+
+### Promote a user to Admin (Admin only)
+PATCH {{HostAddress}}/api/auth/users/1/role
+Authorization: Bearer TOKEN
+Content-Type: application/json
+
+{
+  "role": "Admin"
+}
