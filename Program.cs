@@ -49,16 +49,17 @@ builder.Services.AddScoped<AuthService>();
 builder.Services.AddScoped<GoogleAuthService>();
 
 // --- CORS: a specific origin + credentials, required for the httpOnly refresh cookie ---
-var frontendUrl = builder.Configuration["Frontend:Url"] ?? "http://localhost:5173";
-
 builder.Services.AddCors(options =>
 {
-    options.AddPolicy("AllowFrontend", policy =>
+    options.AddPolicy("AllowVercel", policy =>
     {
-        policy.WithOrigins(frontendUrl)
-              .AllowAnyHeader()
-              .AllowAnyMethod()
-              .AllowCredentials();
+        policy.WithOrigins(
+            "https://auth-frontend-ashen-zeta.vercel.app",  // Your Vercel URL
+            "http://localhost:5173"                          // Local dev
+        )
+        .AllowAnyMethod()
+        .AllowAnyHeader()
+        .AllowCredentials();
     });
 });
 
@@ -94,7 +95,6 @@ builder.Services.AddRateLimiter(options =>
 {
     options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
 
-    // Partitioned by IP so one noisy client can't exhaust the bucket for everyone else.
     options.AddPolicy("auth", httpContext =>
         RateLimitPartition.GetFixedWindowLimiter(
             partitionKey: httpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown",
@@ -160,7 +160,9 @@ builder.Services.AddSwaggerGen(options =>
     }
 });
 
-var app = builder.Build();
+var app = builder.Build();   // ← 'app' is created HERE
+
+// --- ALL 'app.Use...()' lines go AFTER 'var app = builder.Build();' ---
 
 // --- Bootstrap: promote the configured admin email, if any ---
 await AdminSeeder.EnsureSeedAdminAsync(app.Services, app.Configuration, app.Logger);
@@ -177,7 +179,7 @@ if (app.Environment.IsDevelopment())
 
 app.UseHttpsRedirection();
 
-app.UseCors("AllowFrontend");
+app.UseCors("AllowVercel");   // ← ✅ CORRECT: Uses the policy you defined
 
 app.UseRateLimiter();
 
